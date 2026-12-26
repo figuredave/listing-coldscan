@@ -41,23 +41,33 @@ DELIVERY_WORDS = ("ship", "deliver", "pickup", "pick up", "meet",
 def scan(listing):
     gaps = []
     title = listing.get("title", "")
-    desc = listing.get("description", "") or ""
+    description = listing.get("description", "") or ""
     if not listing.get("photos"):
         gaps.append("NO PICTURE - photos: %s" % listing.get("photos", 0))
     if not listing.get("price"):
         gaps.append("NO PRICE - the first question is unanswered")
-    if len(desc.split()) < 10:
-        gaps.append("THIN WORDS - description is %d word(s)"
-                    % len(desc.split()))
+    word_count = len(description.split())
+    if word_count < 10:
+        gaps.append("THIN WORDS - description is %d word(s)" % word_count)
     if not listing.get("condition"):
         gaps.append("NO CONDITION - new or used is never said")
-    hay = (title + " " + desc + " " + (listing.get("delivery") or "")).lower()
-    if not any(w in hay for w in DELIVERY_WORDS):
+    haystack = (title + " " + description + " "
+                + (listing.get("delivery") or "")).lower()
+    if not any(word in haystack for word in DELIVERY_WORDS):
         gaps.append("NO DELIVERY - shipping or pickup never mentioned")
-    letters = [c for c in title if c.isalpha()]
-    if len(letters) >= 8 and all(c.isupper() for c in letters):
+    letters = [char for char in title if char.isalpha()]
+    if len(letters) >= 8 and all(char.isupper() for char in letters):
         gaps.append("SHOUTING - the title is all capitals")
     return gaps
+
+
+def not_run(reason):
+    """The NOT-RUN report: header, the reason, the RESULT line.
+    Returns the NOT-RUN exit code."""
+    print("LISTING COLDSCAN - the cold eye for listings")
+    print("NOT-RUN: %s" % reason)
+    print("RESULT: NOT-RUN - a checker measuring nothing proves nothing")
+    return 2
 
 
 def main(argv):
@@ -67,15 +77,9 @@ def main(argv):
     try:
         listings = json.load(open(argv[1]))
     except Exception as exc:
-        print("LISTING COLDSCAN - the cold eye for listings")
-        print("NOT-RUN: could not read the listings file (%s)" % exc)
-        print("RESULT: NOT-RUN - a checker measuring nothing proves nothing")
-        return 2
+        return not_run("could not read the listings file (%s)" % exc)
     if not isinstance(listings, list) or not listings:
-        print("LISTING COLDSCAN - the cold eye for listings")
-        print("NOT-RUN: the file holds no listings - nothing was measured")
-        print("RESULT: NOT-RUN - a checker measuring nothing proves nothing")
-        return 2
+        return not_run("the file holds no listings - nothing was measured")
     print("LISTING COLDSCAN - the cold eye for listings")
     print("read %d listing(s) at the source file" % len(listings))
     total = 0
@@ -85,8 +89,8 @@ def main(argv):
         if gaps:
             total += len(gaps)
             print("LISTING %d: %s" % (i, label))
-            for g in gaps:
-                print("  GAP  %s" % g)
+            for gap in gaps:
+                print("  GAP  %s" % gap)
         else:
             print("LISTING %d: %s - no gaps" % (i, label))
     if total:
