@@ -38,10 +38,20 @@ DELIVERY_WORDS = ("ship", "deliver", "pickup", "pick up", "meet",
                   "postage", "collection")
 
 
+def as_text(value):
+    """A listing field as text: strings pass through, nothing becomes
+    an empty string, anything else is written out as it reads."""
+    if isinstance(value, str):
+        return value
+    if value is None:
+        return ""
+    return str(value)
+
+
 def scan(listing):
     gaps = []
-    title = listing.get("title", "")
-    description = listing.get("description", "") or ""
+    title = as_text(listing.get("title", ""))
+    description = as_text(listing.get("description", ""))
     if not listing.get("photos"):
         gaps.append("NO PICTURE - photos: %s" % listing.get("photos", 0))
     if not listing.get("price"):
@@ -52,7 +62,7 @@ def scan(listing):
     if not listing.get("condition"):
         gaps.append("NO CONDITION - new or used is never said")
     haystack = (title + " " + description + " "
-                + (listing.get("delivery") or "")).lower()
+                + as_text(listing.get("delivery"))).lower()
     if not any(word in haystack for word in DELIVERY_WORDS):
         gaps.append("NO DELIVERY - shipping or pickup never mentioned")
     letters = [char for char in title if char.isalpha()]
@@ -84,6 +94,12 @@ def main(argv):
     print("read %d listing(s) at the source file" % len(listings))
     total = 0
     for i, listing in enumerate(listings, 1):
+        if not isinstance(listing, dict):
+            total += 1
+            print("LISTING %d: (not a listing)" % i)
+            print("  GAP  NOT A LISTING - this entry is %s, not a "
+                  "listing object" % type(listing).__name__)
+            continue
         gaps = scan(listing)
         label = listing.get("title") or "(untitled)"
         if gaps:
