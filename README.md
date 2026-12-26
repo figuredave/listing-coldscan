@@ -1,5 +1,7 @@
 # LISTING COLDSCAN — the cold eye for sale listings
 
+*Technical name: Cold-read heuristic evaluation for listings.*
+
 ![Listing Coldscan](listing-coldscan.png)
 
 
